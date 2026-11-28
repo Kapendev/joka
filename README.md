@@ -274,35 +274,19 @@ Joka includes a lightweight memory tracking system that can detect leaks or inva
 By default, the helper function `memoryTrackingInfo` produces output like this:
 
 ```
-Memory Leaks: 4 (total 699 bytes, 5 ignored)
-  1 leak, 20 bytes, source/app.d:24
-  1 leak, 53 bytes, source/app.d:31
-  2 leak, 32 bytes, source/app.d:123
+Leak Count: 4 (ignored 5) (total 699 bytes)
+  source/app.d:24: leaks 20 bytes
+  source/app.d:31: leaks 53 bytes
+  source/app.d:123: leaks 16 bytes
+  source/app.d:123: leaks 24 bytes
 ```
 
-The leak summary above can be filtered, showing only leaks with paths containing the filter string.
-For example, `memoryTrackingInfo("app.d")` shows only leaks with `"app.d"` in the path.
 Specific allocations can be ignored with `ignoreLeak` like this:
 
 ```d
 // struct Game { int hp; int mp; }
 // Game* game;
 game = jokaMake!Game().ignoreLeak();
-```
-
-Allocations can also be grouped to make it easier to understand what each allocation is used for with `ScopedAllocationGroup` like this:
-
-```d
-// This can also be done with the `beginAllocationGroup` and `endAllocationGroup` functions.
-with (ScopedAllocationGroup("World")) {
-    allocateMonsters();
-    allocateActors();
-    with (ScopedAllocationGroup("Contents")) {
-        allocateItems();
-        allocateEvents();
-    }
-}
-allocateText(); // Not part of any group.
 ```
 
 You can check whether memory tracking is active with `static if (isTrackingMemory)`, and if it is, you can inspect the current tracking state via `_memoryTrackingState`.
