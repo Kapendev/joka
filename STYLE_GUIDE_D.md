@@ -10,7 +10,6 @@ This guide should be used as a reference, not as a hard rule.
 - Prefer using `///` for documentation comments
 - Comments are always above attributes and functions
 - Use `// --- Title Case` for splitting code into sections
-- Use `// +-- Title Case` for creating a section with an end. The section should end with `// +--`
 - Use `// @-- Optional Title` for attribute groups that use `:`
 
 ## Names
@@ -113,18 +112,18 @@ In this specific case it's fine to have functions after the struct definition an
 ## Attributes & Pragmas
 
 - Attributes and pragmas should always be on a different line than a function or type definition
-- Prefer groupping attributes with `{}`
-- Prefer using only one `:` at the start of an implementation section (see structs, classes and modules)
+- Prefer grouping attributes with `:` at the start of an implementation section (see structs, classes and modules)
+- Use `{}` for attributes that only apply to a few declarations
 - Add a `// @--` comment above every use of `:` inside the module scope
 - The `// @--` comment can be skipped inside structs and classes
 - Function aliases should be inside attribute groups, even if it's only one function
-- Preferred order of attributes and pragmas: `pragma(xyz) @safe nothrow @nogc @customAttribute`
+- Preferred order of attributes and pragmas: `@safe nothrow @nogc pragma(xyz) @customAttribute`
 - Never use the `pure` attribute
 - Avoid writting code in an "attribute-oriented" style: don't always add `@nogc` to a nogc function when it accepts a callback
 - Attributes should mainly be used for library code and not application code
 
 ## Asserts
 
-- Avoid runtime asserts
+- Avoid runtime asserts, except `assert(0, ...)` for invalid API usage
 - Be explicit about functions that assert: `getOrAssert`
 - Use `assert(0, ...)` and not `assert(false, ...)`
