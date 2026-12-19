@@ -1,5 +1,8 @@
 # Joka
 
+[![DUB](https://img.shields.io/dub/v/joka)](https://code.dlang.org/packages/joka)
+[![License](https://img.shields.io/github/license/Kapendev/joka)](LICENSE)
+
 A nogc utility library for the [D programming language](https://dlang.org/).
 It is designed for C-style memory management and as a lightweight complement to the D standard library.
 
@@ -216,10 +219,7 @@ dub run -b ddox
 
 ### WebAssembly
 
-Joka supports WebAssembly via the `-betterC -i` flags and integrates with [Emscripten](https://emscripten.org/) and [Wasmtime](https://wasmtime.dev/).
-You can still use some of Joka's modules in other environments by enabling "stubs."
-Check the [versions](#versions) section for more information about them.
-
+Joka supports WebAssembly and integrates with [Emscripten](https://emscripten.org/) and [Wasmtime](https://wasmtime.dev/).
 Below is a [WASI](https://wasi.dev/) hello-world example:
 
 ```d
@@ -234,14 +234,15 @@ void _start() {
 }
 ```
 
-Compile and run with Wasmtime:
+Compile and run with Wasmtime.
+The `wasm32-wasi` target links against a WASI C library, such as the one from [wasi-sdk](https://github.com/WebAssembly/wasi-sdk):
 
 ```sh
-ldc2 -betterC -i --mtriple=wasm32 --checkaction=halt app.d
+ldc2 -betterC -i --mtriple=wasm32-wasi --checkaction=halt app.d
 wasmtime app.wasm
 ```
 
-Additionally, the `wasm32-wasi` target can be used to enable some versions like `JokaMemoryStubs` by default and get WASI specific implementations:
+The `io` module also works with WASI, so `println` can be used instead:
 
 ```d
 import joka.io;
@@ -252,8 +253,10 @@ void _start() {
 }
 ```
 
-```
-ldc2 -betterC -i --mtriple=wasm32-wasi app.d
+To build without a C library, enable the stub versions:
+
+```sh
+ldc2 -betterC -i --mtriple=wasm32 --checkaction=halt -d-version=JokaMemoryStubs -d-version=JokaTypesStubs -d-version=JokaMathStubs app.d
 wasmtime app.wasm
 ```
 
@@ -312,7 +315,7 @@ More about the API will be explained in the next section.
 
 ### Does Joka have a global context like Jai?
 
-Yes, and it has an intentionally ugly name (`__memoryContext`) to discourage people from using it.
+Yes, and it is named `_memoryContext` to discourage people from using it.
 The reason for this is that a global context tends to make low-level APIs fragile.
 In Joka, it is encouraged to be used only for exceptional cases.
 
@@ -335,25 +338,22 @@ struct ScopedMemoryContext {
     MemoryContext _previousMemoryContext;
 
     this(MemoryContext newContext);
-    this(ref Arena arena);
-    this(ref GrowingArena arena);
 }
 
-ScopedMemoryContext ScopedDefaultMemoryContext();
+ScopedMemoryContext ScopedMemoryContextDefault();
 
 void jokaRestoreDefaultAllocatorSetup(ref MemoryContext context);
 void jokaRestoreNullAllocatorSetup(ref MemoryContext context);
 void jokaEnsureCapture(ref MemoryContext capture);
 
-MemoryContext __memoryContext;
+MemoryContext _memoryContext;
 ```
 
 Some types like `List` keep track of the allocator they are using.
 The member that has the allocator is usually called a `capture`.
 It is recommended to call `jokaEnsureCapture` on a capture before using it.
 
-The context can also be ignored with the `jokaSystem*` functions.
-For example, the `GrowingArena` type is using `jokaSystemMalloc` and `jokaSystemFree`.
+The context can also be ignored by calling the `jokaSystem*` functions directly.
 
 #### Intercepting third-party code
 
