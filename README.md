@@ -127,7 +127,6 @@ dub run -b ddox
 - `JokaMemoryStubs`: Removes the `stdlib.h` dependency from the `memory.d` module and uses internal stubs instead. Useful when working with WebAssembly.
 - `JokaMathStubs`: Removes the `math.h` dependency from the `math.d` module and uses internal stubs instead. Useful when working with WebAssembly.
 - `JokaMallocOnly`: Will not allow the use of some single-allocation functions like `jokaMake`.
-- `JokaPrintfOnly`: Will not allow the use of some `print`, `println`, and `printfln` style functions.
 - `WASM4`: Like `WASI`, but for the WASM-4 fantasy console.
 
 ### Types
@@ -231,25 +230,6 @@ void _start() {
     auto value = 40 + 29;
     auto text = "Value is: {}\n".fmt(value).toCiovec();
     fdWrite(stdout, &text, 1, null);
-}
-```
-
-Compile and run with Wasmtime.
-The `wasm32-wasi` target links against a WASI C library, such as the one from [wasi-sdk](https://github.com/WebAssembly/wasi-sdk):
-
-```sh
-ldc2 -betterC -i --mtriple=wasm32-wasi --checkaction=halt app.d
-wasmtime app.wasm
-```
-
-The `io` module also works with WASI, so `println` can be used instead:
-
-```d
-import joka.io;
-
-extern(C)
-void _start() {
-    println("Value is: ", 40 + 29);
 }
 ```
 

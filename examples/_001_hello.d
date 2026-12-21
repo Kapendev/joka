@@ -11,7 +11,7 @@ struct Person {
 
 void main() {
     auto p = Person("Ghadius");
-    printfln("I am {}.", p);
+    printf("I am {}.\n", p);
     println(i"I am $(p).");
     println(Sep(" "), 1, 2, 3, "GO!");
 }

@@ -9,11 +9,11 @@ void main() {
     println("Length: ", numbers.length);
     println("Capacity: ", numbers.capacity);
     println("Items: ");
-    foreach (i, number; numbers) printfln(" [{}]: {}", i, number);
+    foreach (i, number; numbers) printf(" [{}]: {}\n", i, number);
 
     // Add and remove from the array.
     numbers.push(9);
-    printfln("One of my favorite movies is {}.", numbers[$ - 1]);
+    printf("One of my favorite movies is {}.\n", numbers[$ - 1]);
     numbers.pop();
 
     // A `LStr` is a `List!char` and it doesn't append a zero at the end.

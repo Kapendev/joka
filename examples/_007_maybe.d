@@ -30,9 +30,9 @@ void main() {
         // The `xx` function will return something without fault checking.
         // Use the `getOr` function if you want safer access.
         if (number.isSome) {
-            printfln(" [{}]: {}", i, number.xx);
+            printf(" [{}]: {}\n", i, number.xx);
         } else {
-            printfln(" [{}]: Fault.{}", i, number.fault);
+            printf(" [{}]: Fault.{}\n", i, number.fault);
         }
     }
 }
