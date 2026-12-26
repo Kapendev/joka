@@ -1,7 +1,7 @@
 # Joka
 
-[![DUB](https://img.shields.io/dub/v/joka)](https://code.dlang.org/packages/joka)
 [![License](https://img.shields.io/github/license/Kapendev/joka)](LICENSE)
+[![DUB](https://img.shields.io/dub/v/joka)](https://code.dlang.org/packages/joka)
 
 A nogc utility library for the [D programming language](https://dlang.org/).
 It is designed for C-style memory management and as a lightweight complement to the D standard library.
