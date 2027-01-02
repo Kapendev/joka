@@ -23,59 +23,9 @@ void main() {
 
 - **Minimalistic**: Avoids many abstractions
 - **Modular**: Minimal cross-module dependencies
-- **Fast**: Blazingly fast compile times
+- **Fast**: About 0.081 s with DMD on a Ryzen 3 2200G
 - **BetterC**: Fully compatible via `-betterC -i`
 - **WebAssembly**: Works well with [Wasmtime](https://docs.wasmtime.dev/) & [Emscripten](https://emscripten.org/)
-
-### Performance Benchmark
-
-Here's a [comparison](benchmarks/array_append_remove) of Joka's dynamic array versus other popular libraries when appending and removing 50,000,000 integers on a **Ryzen 3 2200G running Ubuntu**, with **16 GB of memory**:
-
-```d
-Append 50000000 items with `int[]`: 1116 ms
-Remove 50000000 items with `int[]`: 130 ms
-Append 50000000 items with `Array!int`: 264 ms
-Remove 50000000 items with `Array!int`: 0 ms
-Append 50000000 items with `Appender!int`: 244 ms
-Remove 50000000 items with `Appender!int`: 0 ms
-Append 50000000 items with `nulib`: 777 ms
-Remove 50000000 items with `nulib`: 212 ms
-Append 50000000 items with `emsi`: 352 ms
-Remove 50000000 items with `emsi`: 123 ms
-Append 50000000 items with `memutils`: 168 ms
-Remove 50000000 items with `memutils`: 0 ms
-Append 50000000 items with `automem`: 333 ms
-Remove 50000000 items with `automem`: 0 ms
-Append 50000000 items with `joka`: 167 ms
-Remove 50000000 items with `joka`: 0 ms
-```
-
-Below are also some high-level cross-language results using a similar workload.
-These are **not direct benchmarks** and are intended only as a point of reference:
-
-```py
-Testing: ./app_d
-real 0.09
-user 0.02
-sys 0.06
-Testing: ./app_rs
-real 0.09
-user 0.03
-sys 0.06
-Testing: ./app_zig
-real 0.09
-user 0.03
-sys 0.06
-Testing: ./app_odin
-real 0.14
-user 0.05
-sys 0.08
-```
-
-> [!NOTE]
-> The project is still early in development; expect breaking changes.
-> If something is missing, it will probably be added when someone (usually the main developer) needs it.
-> [NuMem](https://github.com/Inochi2D/numem) or [NuLib](https://github.com/Inochi2D/nulib) are good alternatives.
 
 ## Quick Start
 
@@ -87,7 +37,6 @@ dub init -n
 dub add joka
 ```
 
-That's it.
 Copy-paste one of the [examples](./examples/) to make sure everything is working correctly.
 
 ## Documentation
@@ -142,8 +91,6 @@ dub run -b ddox
 - `BitSet`: Static bit set
 - `Fault`: Error code
 - `Maybe`: Optional value + error code
-- `Option`: Optional value (generally prefer `Maybe`)
-- `Result`: Success or error value (generally prefer `Maybe`)
 - `Union`: Tagged union
 - `PathSepStyle`: Path separator
 - `StrPair`: String pair
@@ -219,7 +166,7 @@ dub run -b ddox
 ### WebAssembly
 
 Joka supports WebAssembly and integrates with [Emscripten](https://emscripten.org/) and [Wasmtime](https://wasmtime.dev/).
-Below is a [WASI](https://wasi.dev/) hello-world example:
+Below is a [WASI](https://wasi.dev/) example:
 
 ```d
 import joka.wasip1;
@@ -233,22 +180,11 @@ void _start() {
 }
 ```
 
-To build without a C library, enable the stub versions:
+To test it, run:
 
 ```sh
-ldc2 -betterC -i --mtriple=wasm32 --checkaction=halt -d-version=JokaMemoryStubs -d-version=JokaTypesStubs -d-version=JokaMathStubs app.d
+ldc2 app.d -betterC -i --mtriple=wasm32-unknown-unknown --checkaction=halt -d-version=JokaTypesStubs
 wasmtime app.wasm
-```
-
-A basic [WASM-4 template](./scripts/wasm4_template) is also available in the [scripts](./scripts) folder.
-To get started, copy the contents of that folder into your project folder.
-A WASM-4 project should follow this structure:
-
-```
-my_wasm4_project/
-├── app.d
-├── joka/
-└── run
 ```
 
 ### Memory Tracking
@@ -290,13 +226,13 @@ Copy `math.d` and `types.d` into a project.
 ### Does Joka have an allocator API?
 
 Yes. Look at `MemoryContext` in `memory.d`.
-Joka by default is designed to feel like the C standard library, but many data structures do accept an optional allocator.
+Joka by default is designed to feel like the C standard library, but many data structures do accept an optional runtime allocator (or compile-time option).
 More about the API will be explained in the next section.
 
 ### Does Joka have a global context like Jai?
 
 Yes, and it is named `_memoryContext` to discourage people from using it.
-The reason for this is that a global context tends to make low-level APIs fragile.
+The reason for this is that a global context tends to make low-level APIs fragile (global state).
 In Joka, it is encouraged to be used only for exceptional cases.
 
 Compared to Jai, Joka's version is only about memory management.
@@ -335,19 +271,13 @@ It is recommended to call `jokaEnsureCapture` on a capture before using it.
 
 The context can also be ignored by calling the `jokaSystem*` functions directly.
 
-#### Intercepting third-party code
-
-One cited reason for such a system is the ability to "intercept third-party code."
-Don't.
-A context system is essentially a global variable that you have to account for.
-It's like the PICO-8 API with its pen color, but for memory management and with scope magic.
-
 ### Why aren't some functions `@nogc`?
 
-Because the D garbage collector can be used to allocate memory with the `JokaGcMemory` version.
+Because they are not self-contained functions (they use callbacks).
+It's posible to add `@nogc` to functions like that, but Joka does not.
+
 The `@nogc` attribute is just a hint to the compiler, telling it to check that called functions also carry that hint.
 It can be helpful but not essential for writing GC-free code.
-
 For example, consider this function:
 
 ```d
@@ -365,7 +295,7 @@ It never allocates with the GC, so it is a nogc function in practice, but it is 
 If you try to call it from a `@nogc` function, the compiler will reject it simply because the attribute is missing.
 What this shows is that attributes in D are not a memory management tool.
 
-For what it's worth, I generally avoid attributes in my own projects unless I'm writing a library.
+Generally, avoid attributes in projects unless they are a library.
 You can also track GC usage using the `-vgc` flag.
 
 ### Why are you supporting the D garbage collector?
@@ -379,16 +309,15 @@ This approach is similar to the one used in [Fil-C](https://fil-c.org/).
 No. Joka doesn't impose arbitrary restrictions on code, so it works smoothly with Phobos or other libraries.
 Some libraries choose to be `@safe`, `@nogc`, or `nothrow` only, but those are their constraints, not Joka's.
 
-I avoid the "attribute-oriented" style of structuring a project entirely.
-
 ### Why isn't there a `jokaFreeSlice` function?
 
 Because slices are meant to be used like arrays, not pointers.
 They also show up everywhere in D code, meaning it would be far too easy to free the wrong one by accident.
-Using `jokaFree(slice.ptr)` avoids that. It makes the unsafe part obvious and helps prevent mistakes.
+Using `jokaFree(slice.ptr)` avoids that.
+It makes the unsafe part obvious and helps prevent mistakes.
+
 Another benefit is that it's easier to reason about.
 Joka has only one function that frees memory.
-
 For context, the Odin language has three functions for freeing memory:
 
 - `free`
@@ -396,16 +325,7 @@ For context, the Odin language has three functions for freeing memory:
 - `delete`
 
 It might be hard to tell what each one does just from the name if you are new to Odin.
-The one that frees memory using slices is `delete`. It looks like this when used:
-
-```odin
-main :: proc() {
-    buffer: [256]u8    // Create a buffer on the stack.
-    slice := buffer[:] // Take a slice from the buffer.
-    // ...
-    delete(slice)      // Try to free the memory.
-}
-```
+The one that frees memory using slices is `delete`.
 
 To sum up, Joka is trying to be simple and safe about this.
 
@@ -448,4 +368,49 @@ It's primarily used for [Parin](https://github.com/Kapendev/parin), a game engin
 
 ### Why use D without the GC?
 
-Because manual memory management is fun!
+Because manual memory management is fun.
+
+### Performance benchmark?
+
+Here's a [comparison](benchmarks/array_append_remove) of Joka's dynamic array versus other popular libraries when appending and removing 50,000,000 integers on a **Ryzen 3 2200G running Ubuntu**, with **16 GB of memory**:
+
+```d
+Append 50000000 items with `int[]`: 1116 ms
+Remove 50000000 items with `int[]`: 130 ms
+Append 50000000 items with `Array!int`: 264 ms
+Remove 50000000 items with `Array!int`: 0 ms
+Append 50000000 items with `Appender!int`: 244 ms
+Remove 50000000 items with `Appender!int`: 0 ms
+Append 50000000 items with `nulib`: 777 ms
+Remove 50000000 items with `nulib`: 212 ms
+Append 50000000 items with `emsi`: 352 ms
+Remove 50000000 items with `emsi`: 123 ms
+Append 50000000 items with `memutils`: 168 ms
+Remove 50000000 items with `memutils`: 0 ms
+Append 50000000 items with `automem`: 333 ms
+Remove 50000000 items with `automem`: 0 ms
+Append 50000000 items with `joka`: 167 ms
+Remove 50000000 items with `joka`: 0 ms
+```
+
+Below are also some high-level cross-language results using a similar workload.
+These are **not direct benchmarks** and are intended only as a point of reference:
+
+```py
+Testing: ./app_d
+real 0.09
+user 0.02
+sys 0.06
+Testing: ./app_rs
+real 0.09
+user 0.03
+sys 0.06
+Testing: ./app_zig
+real 0.09
+user 0.03
+sys 0.06
+Testing: ./app_odin
+real 0.14
+user 0.05
+sys 0.08
+```
